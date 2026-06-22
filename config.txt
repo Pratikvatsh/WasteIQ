@@ -1,0 +1,14 @@
+Project Configuration
+
+Input:
+- Waste images (JPEG / PNG)
+
+Processing Pipeline:
+- Image preprocessing
+- CNN-based classification
+- Environmental impact mapping
+
+Output:
+- Waste category
+- Recyclability score
+- Environmental impact insights
