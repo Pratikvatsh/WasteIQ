@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/Pratikvatsh/WasteIQ/actions/workflows/ci.yml/badge.svg)](https://github.com/Pratikvatsh/WasteIQ/actions/workflows/ci.yml)
 
-WasteIQ sorts a photo of waste into one of six materials: cardboard, glass, metal, paper, plastic or trash. A Streamlit app shows the prediction and the model's confidence, along with disposal guidance for that material. The model is a MobileNetV2 transfer-learning classifier, and it scores 86.5% accuracy on 1,998 images it didn't train on.
+WasteIQ sorts a photo of waste into one of six materials: cardboard, glass, metal, paper, plastic or trash. A Streamlit app shows the prediction and the model's confidence, along with disposal guidance for that material. The model is a MobileNetV2 transfer-learning classifier trained on a dataset of 9,990 labelled images. It learned from 7,992 of them and scores 86.5% accuracy on the other 1,998, which it never saw during training.
 
 <p align="center">
   <img src="docs/app.png" width="760" alt="WasteIQ app classifying a photo of a wine bottle as glass with 100% confidence, next to its recyclability score and disposal guidance" />
@@ -10,7 +10,7 @@ WasteIQ sorts a photo of waste into one of six materials: cardboard, glass, meta
 
 ## Results
 
-These numbers come from `python scripts/evaluate.py`, which scores the shipped model on the held-out 20% of the dataset.
+These numbers come from `python scripts/evaluate.py`, which scores the shipped model on the 1,998 test images (20% of the dataset). The model trained on the other 7,992.
 
 | Class | Precision | Recall | F1 | Images |
 | --- | ---: | ---: | ---: | ---: |
@@ -45,7 +45,7 @@ The preprocessing lives in one function in `src/classifier.py`. The app, the com
 
 ## Dataset
 
-`data/raw/` holds 9,990 labelled images, one folder per class.
+`data/raw/` holds 9,990 labelled images, one folder per class. The model trained on 7,992 of them (80%) and was tested on the remaining 1,998 (20%).
 
 | Class | Images |
 | --- | ---: |
