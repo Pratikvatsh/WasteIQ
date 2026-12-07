@@ -7,16 +7,11 @@ import numpy as np
 import streamlit as st
 from PIL import Image, UnidentifiedImageError
 
+from classifier import CLASS_NAMES, load_classifier as load_model_file, model_input_size, predict
+from impact import IMPACT_DATA
+
 # --- Constants ---------------------------------------------------------------
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-MODEL_CANDIDATES = [
-    PROJECT_ROOT / "models" / "waste_classifier_mobilenetv2.keras",
-    PROJECT_ROOT / "models" / "waste_classifier.h5",
-    PROJECT_ROOT / "notebooks" / "models" / "waste_classifier.h5",
-    PROJECT_ROOT / "waste_classifier.h5",
-]
-
-CLASS_NAMES = ["cardboard", "glass", "metal", "paper", "plastic", "trash"]
 
 ICONS = {
     "cardboard": "\U0001F4E6", "glass": "\U0001FAD9", "metal": "\U0001F529",
@@ -39,56 +34,6 @@ CLASS_GRADIENTS = {
     "paper":     "linear-gradient(135deg, #34D399, #6EE7B7)",
     "plastic":   "linear-gradient(135deg, #FBBF24, #FCD34D)",
     "trash":     "linear-gradient(135deg, #F87171, #FCA5A5)",
-}
-
-IMPACT_DATA = {
-    "cardboard": {
-        "recyclability": 75, "co2": 1.1,
-        "bin": "Dry recycling / cardboard collection",
-        "desc": "Flatten clean cardboard before recycling. Wet or oily cardboard should stay out of the recycling stream.",
-        "recommendation": "Flatten boxes, remove excess tape, and keep the material dry before collection.",
-        "tip": "Pizza boxes can be recycled only when the greasy section is torn away.",
-    },
-    "glass": {
-        "recyclability": 85, "co2": 0.9,
-        "bin": "Glass bank or dry recycling",
-        "desc": "Glass can be recycled repeatedly when sorted correctly and kept free from ceramic or mirror glass.",
-        "recommendation": "Rinse bottles and jars, remove lids, and separate broken glass safely.",
-        "tip": "Pyrex, mirrors, bulbs, and window glass need separate handling.",
-    },
-    "metal": {
-        "recyclability": 90, "co2": 2.9,
-        "bin": "Metal or mixed dry recycling",
-        "desc": "Metal is highly recyclable and usually saves substantial energy compared with new production.",
-        "recommendation": "Rinse cans, crush them if needed, and send larger pieces to scrap collection.",
-        "tip": "Aluminium recycling can save about 95% of the energy used for primary production.",
-    },
-    "paper": {
-        "recyclability": 70, "co2": 1.3,
-        "bin": "Paper recycling",
-        "desc": "Clean, dry paper is recyclable, but food grease and wax coatings reduce recovery quality.",
-        "recommendation": "Keep paper dry and separate glossy, waxed, or food-soiled paper when required locally.",
-        "tip": "Shredded paper is easier to recover when bagged rather than loose.",
-    },
-    "plastic": {
-        "recyclability": 30, "co2": 6.0,
-        "bin": "Plastic or mixed dry recycling",
-        "desc": "Plastic varies widely by resin type. PET and HDPE containers are the easiest to recycle.",
-        "recommendation": "Rinse containers, check the resin code, and avoid recycling greasy or multilayer plastic.",
-        "tip": "Types 1 and 2 are commonly accepted; films and packets often need special collection.",
-    },
-    "trash": {
-        "recyclability": 5, "co2": 8.5,
-        "bin": "General waste",
-        "desc": "Residual waste usually goes to landfill or incineration, so reduction and separation matter most.",
-        "recommendation": "Before disposal, separate any recyclable, reusable, or compostable parts.",
-        "tip": "A quick second sort can divert a surprising amount from the black bin.",
-    },
-}
-
-MODEL_LABELS = {
-    "sequential": "MobileNetV2 CNN",
-    "functional":  "MobileNetV2 CNN",
 }
 
 # --- Page Config -------------------------------------------------------------
@@ -522,40 +467,17 @@ def co2_color(v: float) -> str:
 # --- Model Loader -----------------------------------------------------------
 @st.cache_resource(show_spinner=False)
 def load_classifier():
+    """Return (model, model_path, input_format, error message or None)."""
     try:
-        from tensorflow.keras.models import load_model
+        model, path, input_format = load_model_file()
+        return model, path, input_format, None
     except Exception as exc:
-        return None, None, f"TensorFlow import error: {exc}"
-    for p in MODEL_CANDIDATES:
-        if p.exists():
-            try:
-                m = load_model(p)
-                return m, p, None
-            except Exception as exc:
-                return None, p, f"Model load error: {exc}"
-    return None, None, "No model file found."
+        return None, None, None, str(exc)
 
 
-def model_input_size(model) -> tuple:
-    shape = getattr(model, "input_shape", None)
-    if isinstance(shape, list): shape = shape[0]
-    if not shape or len(shape) < 3: return 128, 128
-    return int(shape[2] or 128), int(shape[1] or 128)
-
-
-def preprocess(image: Image.Image, model) -> np.ndarray:
-    w, h = model_input_size(model)
-    arr = np.asarray(image.convert("RGB").resize((w, h)), dtype=np.float32)
-    lname = model.layers[0].__class__.__name__.lower() if getattr(model, "layers", None) else ""
-    if lname not in {"lambda", "rescaling", "normalization"}:
-        arr /= 255.0
-    return np.expand_dims(arr, 0)
-
-
-def run_predict(image: Image.Image, model):
-    probs = np.asarray(model.predict(preprocess(image, model), verbose=0))[0]
-    idx = int(np.argmax(probs))
-    return CLASS_NAMES[idx], float(probs[idx]) * 100, probs
+def run_predict(image: Image.Image, model, input_format: str):
+    label, confidence, probs = predict(model, image, input_format)
+    return label, confidence * 100, probs
 
 
 # --- Chart builders ----------------------------------------------------------
@@ -650,7 +572,7 @@ def make_co2_chart(highlight: str | None = None) -> io.BytesIO:
 
 
 # --- Load model --------------------------------------------------------------
-model, model_path, model_error = load_classifier()
+model, model_path, input_format, model_error = load_classifier()
 model_ok = model is not None
 iw, ih = model_input_size(model) if model_ok else (128, 128)
 model_file = model_path.name if model_path else "N/A"
@@ -704,8 +626,8 @@ st.markdown(f"""
         <div class="stat-label">Waste Categories</div>
     </div>
     <div class="stat-tile">
-        <div class="stat-num">~92%</div>
-        <div class="stat-label">Model Accuracy</div>
+        <div class="stat-num">86.5%</div>
+        <div class="stat-label">Held-out Accuracy</div>
     </div>
     <div class="stat-tile">
         <div class="stat-num">{iw}px</div>
@@ -716,8 +638,8 @@ st.markdown(f"""
         <div class="stat-label">Inference Time</div>
     </div>
     <div class="stat-tile">
-        <div class="stat-num green">10k+</div>
-        <div class="stat-label">Training Images</div>
+        <div class="stat-num green">~10k</div>
+        <div class="stat-label">Labelled Images</div>
     </div>
 </div>
 """, unsafe_allow_html=True)
@@ -731,7 +653,7 @@ left, right = st.columns([1, 1.4], gap="large")
 with left:
     st.markdown('<div class="section-head"><div class="section-head-dot"></div><span class="section-head-label">Upload Waste Image</span></div>', unsafe_allow_html=True)
 
-    uploaded = st.file_uploader("", type=["jpg","jpeg","png","webp"],
+    uploaded = st.file_uploader("Upload a waste image", type=["jpg","jpeg","png","webp"],
                                 label_visibility="collapsed",
                                 help="Drop any clear waste photo - JPG, PNG, WEBP")
     pil_img = None
@@ -758,7 +680,7 @@ with left:
 with right:
     if pil_img and run_btn and model_ok:
         with st.spinner("Running AI classification..."):
-            pred_class, confidence, all_probs = run_predict(pil_img, model)
+            pred_class, confidence, all_probs = run_predict(pil_img, model, input_format)
             impact = IMPACT_DATA[pred_class]
 
         icon = ICONS[pred_class]
