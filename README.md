@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/Pratikvatsh/WasteIQ/actions/workflows/ci.yml/badge.svg)](https://github.com/Pratikvatsh/WasteIQ/actions/workflows/ci.yml)
 
-WasteIQ sorts a photo of waste into one of six materials: cardboard, glass, metal, paper, plastic or trash. A Streamlit app shows the prediction and the model's confidence, along with disposal guidance for that material. The model is a MobileNetV2 transfer-learning classifier trained on a dataset of 9,990 labelled images. It learned from 7,992 of them and scores 86.5% accuracy on the other 1,998, which it never saw during training.
+WasteIQ sorts a photo of waste into one of six materials: cardboard, glass, metal, paper, plastic or trash. A Streamlit app shows the prediction and the model's confidence, along with disposal guidance for that material. The bundled MobileNetV2 model trained on 7,992 images and reached **86.5% validation accuracy** on the remaining 1,998.
 
 <p align="center">
   <img src="docs/app.png" width="760" alt="WasteIQ app classifying a photo of a wine bottle as glass with 100% confidence, next to its recyclability score and disposal guidance" />
@@ -10,7 +10,7 @@ WasteIQ sorts a photo of waste into one of six materials: cardboard, glass, meta
 
 ## Results
 
-These numbers come from `python scripts/evaluate.py`, which scores the shipped model on the 1,998 test images (20% of the dataset). The model trained on the other 7,992.
+The [evaluation script](scripts/evaluate.py) scores the bundled model on the same validation split used to track training. There is no independent test set.
 
 | Class | Precision | Recall | F1 | Images |
 | --- | ---: | ---: | ---: | ---: |
@@ -20,7 +20,7 @@ These numbers come from `python scripts/evaluate.py`, which scores the shipped m
 | Paper | 0.840 | 0.902 | 0.870 | 378 |
 | Plastic | 0.790 | 0.888 | 0.837 | 412 |
 | Trash | 0.845 | 0.678 | 0.752 | 121 |
-| All classes | | | 86.5% accuracy | 1,998 |
+| Total | | | | 1,998 |
 
 <p align="center">
   <img src="docs/confusion-matrix.png" width="520" alt="Confusion matrix for the 1,998 held-out images" />
@@ -45,7 +45,7 @@ The preprocessing lives in one function in `src/classifier.py`. The app, the com
 
 ## Dataset
 
-`data/raw/` holds 9,990 labelled images, one folder per class. The model trained on 7,992 of them (80%) and was tested on the remaining 1,998 (20%).
+`data/raw/` holds 9,990 labelled images, one folder per class. The model trained on 7,992 of them (80%) and was validated on the remaining 1,998 (20%).
 
 | Class | Images |
 | --- | ---: |
@@ -58,7 +58,7 @@ The preprocessing lives in one function in `src/classifier.py`. The app, the com
 
 The 2,527 images with names like `cardboard1.jpg` match the TrashNet dataset by Gary Thung and Mindy Yang (Stanford, 2016). The source of the other 7,463 isn't recorded in this repository.
 
-The held-out split comes from `train_test_split(test_size=0.2, random_state=42)` over the files sorted by name, which is the same call the notebook made, so `scripts/evaluate.py` rebuilds the exact validation set. Training ran for a fixed 10 epochs with no early stopping and no checkpoint picking, so those 1,998 images played no part in choosing the final weights. There's no separate test set beyond this split.
+The [training notebook](notebooks/train_mobilenetv2.ipynb) used an 80/20 split with seed 42. The evaluator reconstructs it using the class order in `src/classifier.py`, case-insensitive filename sorting and `train_test_split` with the same seed. The original split was not saved as a file.
 
 ## Run it
 
@@ -108,12 +108,12 @@ Add `--model path/to/model` to use a different model file.
 
 ```bash
 pip install -r requirements-dev.txt
-python scripts/evaluate.py     # accuracy, per-class report and confusion matrix
+python scripts/evaluate.py --model models/waste_classifier.h5
 pytest                         # 7 tests, about a minute
 pytest -m "not slow"           # skip the full held-out evaluation
 ```
 
-The tests cover the preprocessing, a prediction on the glass sample, the held-out accuracy (it must stay at 86% or above), disposal guidance for every class, and a start-up of the Streamlit app with the model loaded. GitHub Actions runs them on every pull request and every push to `main`.
+The tests check preprocessing, a prediction on the glass sample, the held-out accuracy (it must stay at 86% or above), disposal guidance for every class, and a start-up of the Streamlit app with the model loaded. GitHub Actions runs them on every pull request and every push to `main`.
 
 ### Retrain
 
@@ -123,10 +123,11 @@ The tests cover the preprocessing, a prediction on the glass sample, the held-ou
 python src/train_model.py --data-dir data/raw --epochs 15 --fine-tune-epochs 5
 ```
 
-It writes `models/waste_classifier_mobilenetv2.keras`, and the app and the command-line tool use that file in place of the `.h5` model when it exists. The script makes its own train and validation split, so `scripts/evaluate.py` only gives a fair score for the notebook model. The script's model hasn't been trained or scored for this README.
+It writes `models/waste_classifier_mobilenetv2.keras`, and the app and the command-line tool use that file in place of the `.h5` model when it exists. The training script uses a different split. The dashboard only shows validation metrics for the bundled `.h5` model. The script's model hasn't been trained or scored for this README.
 
 ## Limits
 
+- Three pairs of identical files have conflicting labels in the reconstructed training split. `glass115.jpg` matches `metal91.jpg`, `glass176.jpg` matches `plastic152.jpg`, and `glass389.jpg` matches `plastic332.jpg`. The data is unchanged so the original run can be reproduced.
 - The bundled photo `samples/metal-bolt.jpg` shows a metal bolt, and the model calls it plastic with 97% confidence. A score on this dataset doesn't promise the same accuracy on photos that look different from it.
 - Trash has the lowest recall (0.68), so about a third of real trash gets labelled as a recyclable material.
 - The recyclability and CO2 figures are rough reference values for each material. They don't describe the object in the photo, and disposal rules vary from city to city.

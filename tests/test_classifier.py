@@ -32,7 +32,7 @@ def test_input_format_follows_the_file_type():
 
 @pytest.fixture(scope="module")
 def classifier():
-    return load_classifier()
+    return load_classifier(ROOT / "models" / "waste_classifier.h5")
 
 
 def test_bundled_model_recognises_the_glass_sample(classifier):
@@ -48,7 +48,7 @@ def test_bundled_model_recognises_the_glass_sample(classifier):
 def test_held_out_accuracy_matches_the_reported_figure():
     from evaluate import evaluate
 
-    accuracy, y_true, _ = evaluate()
+    accuracy, y_true, _ = evaluate(model_path=ROOT / "models" / "waste_classifier.h5")
     assert len(y_true) == 1998
     assert accuracy >= 0.86
 
@@ -58,7 +58,13 @@ def test_streamlit_app_starts_with_the_model_loaded():
 
     app = AppTest.from_file(str(ROOT / "src" / "app.py"), default_timeout=180).run()
     assert not app.exception
-    assert any("Model Active" in block.value for block in app.markdown)
+    markup = "\n".join(block.value for block in app.markdown)
+    assert "Model Active" in markup
+    if not (ROOT / "models" / "waste_classifier_mobilenetv2.keras").exists():
+        assert "86.5%" in markup and "Validation Accuracy" in markup
+        assert "7,992" in markup and "1,998" in markup
+    else:
+        assert "86.5%" not in markup
 
 
 def test_every_class_has_disposal_guidance():

@@ -614,11 +614,16 @@ st.markdown("""
 <div class="hero">
     <div class="hero-eyebrow">\u267B AI-Powered \u00B7 Deep Learning \u00B7 Environmental Impact</div>
     <div class="hero-title">Smart Waste Intelligence<br>&amp; Impact Dashboard</div>
-    <div class="hero-sub">Upload any waste image for instant AI classification, recyclability scoring, CO\u2082 footprint estimation, and personalised disposal guidance.</div>
+    <div class="hero-sub">Upload a photo to identify the material and see disposal tips. Recycling and CO\u2082 figures are rough estimates for the material.</div>
 </div>
 """, unsafe_allow_html=True)
 
 # --- STAT STRIP --------------------------------------------------------------
+# Only the notebook model has a measured score on this validation split.
+bundled_model = model_ok and model_file == "waste_classifier.h5"
+validation_accuracy = "86.5%" if bundled_model else "N/A"
+validation_images = "1,998" if bundled_model else "N/A"
+training_images = "7,992" if bundled_model else "N/A"
 st.markdown(f"""
 <div class="stat-strip">
     <div class="stat-tile">
@@ -626,19 +631,19 @@ st.markdown(f"""
         <div class="stat-label">Waste Categories</div>
     </div>
     <div class="stat-tile">
-        <div class="stat-num">86.5%</div>
-        <div class="stat-label">Held-out Accuracy</div>
+        <div class="stat-num">{validation_accuracy}</div>
+        <div class="stat-label">Validation Accuracy</div>
     </div>
     <div class="stat-tile">
         <div class="stat-num">{iw}px</div>
         <div class="stat-label">Input Resolution</div>
     </div>
     <div class="stat-tile">
-        <div class="stat-num">&lt;1s</div>
-        <div class="stat-label">Inference Time</div>
+        <div class="stat-num">{validation_images}</div>
+        <div class="stat-label">Validation Images</div>
     </div>
     <div class="stat-tile">
-        <div class="stat-num green">~10k</div>
+        <div class="stat-num green">9,990</div>
         <div class="stat-label">Labelled Images</div>
     </div>
 </div>
@@ -798,8 +803,8 @@ with an3:
         ("Highest CO\u2082", f"{worst_co2.capitalize()} ({IMPACT_DATA[worst_co2]['co2']}kg)", "#DC2626"),
         ("Avg Recyclability", f"{avg_rec}%", "#16A34A"),
         ("Categories Tracked", "6", "#7C3AED"),
-        ("Training Images", "10,000+", "#0284C7"),
-        ("Model Accuracy", "~92%", "#16A34A"),
+        ("Training Images", training_images, "#0284C7"),
+        ("Validation Accuracy", validation_accuracy, "#16A34A"),
     ]
     if highlight:
         rows.insert(0, ("\U0001F3AF Detected", highlight.capitalize(), CLASS_COLORS[highlight]))
