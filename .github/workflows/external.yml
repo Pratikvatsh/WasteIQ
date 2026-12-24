@@ -1,0 +1,32 @@
+name: External evaluation
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - scripts/external_eval.py
+      - .github/workflows/external.yml
+
+permissions:
+  contents: read
+
+jobs:
+  realwaste:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install CPU inference dependencies
+        run: python -m pip install tensorflow-cpu numpy opencv-python-headless pillow
+      - name: Download the published datasets
+        run: |
+          curl -fLsS --retry 3 -o trashnet.zip https://raw.githubusercontent.com/garythung/trashnet/6fa2b878c6c1b4304b91109070ce0edf9279bb31/data/dataset-resized.zip
+          test "$(git hash-object trashnet.zip)" = 4184b4e9d359026a49e5d34ac2cead944f53be88
+          curl -fLsS --retry 3 -o realwaste.zip https://archive.ics.uci.edu/static/public/908/realwaste.zip
+      - name: Verify sources and evaluate the frozen model
+        run: python -u scripts/external_eval.py --trashnet trashnet.zip --realwaste realwaste.zip

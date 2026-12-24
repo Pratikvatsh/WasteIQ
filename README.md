@@ -56,9 +56,21 @@ The preprocessing lives in one function in `src/classifier.py`. The app, the com
 | Plastic | 2,079 |
 | Trash | 590 |
 
-The 2,527 images with names like `cardboard1.jpg` match the TrashNet dataset by Gary Thung and Mindy Yang (Stanford, 2016). The source of the other 7,463 isn't recorded in this repository.
+The filenames and counts of 2,527 images resemble [TrashNet](https://github.com/garythung/trashnet). The source and reuse terms of the other 7,463 images are unrecorded. Their presence in the first commit and a filename pattern alone cannot establish ownership or permission to redistribute them.
 
 The [training notebook](notebooks/train_mobilenetv2.ipynb) used an 80/20 split with seed 42. The evaluator reconstructs it using the class order in `src/classifier.py`, case-insensitive filename sorting and `train_test_split` with the same seed. The original split was not saved as a file.
+
+### External evaluation
+
+[The separate evaluation workflow](.github/workflows/external.yml) checks names, classes and SHA-256 digests against the [TrashNet archive](https://github.com/garythung/trashnet/blob/6fa2b878c6c1b4304b91109070ce0edf9279bb31/data/dataset-resized.zip). It also runs the frozen notebook model on [RealWaste](https://archive.ics.uci.edu/dataset/908/realwaste) by Sam Single, Saeid Iranmanesh and Raad Raad (2023, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
+
+Only cardboard, glass, metal, paper and plastic share direct labels. Predictions of trash count as errors. Food organics, vegetation, textile trash and miscellaneous trash are excluded. The script removes exact matches to model inputs from all 9,990 repository images and repeated external inputs after preprocessing. Similar photos and differently cropped copies can still overlap. Unknown training provenance prevents a guarantee of independence.
+
+With the two published ZIP files and the app dependencies installed, run:
+
+```bash
+python scripts/external_eval.py --trashnet dataset-resized.zip --realwaste realwaste.zip
+```
 
 ## Run it
 
