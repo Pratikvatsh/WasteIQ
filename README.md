@@ -10,7 +10,7 @@ WasteIQ sorts a photo of waste into one of six materials: cardboard, glass, meta
 
 ## Results
 
-The [evaluation script](scripts/evaluate.py) scores the bundled model on the same validation split used to track training. There is no independent test set.
+The [evaluation script](scripts/evaluate.py) scores the bundled model on the same validation split used to track training. The original run had no independent test set. In a separate [RealWaste evaluation](#external-evaluation), the same model scored **49.42%** on five shared materials.
 
 | Class | Precision | Recall | F1 | Images |
 | --- | ---: | ---: | ---: | ---: |
@@ -56,7 +56,7 @@ The preprocessing lives in one function in `src/classifier.py`. The app, the com
 | Plastic | 2,079 |
 | Trash | 590 |
 
-The filenames and counts of 2,527 images resemble [TrashNet](https://github.com/garythung/trashnet). The source and reuse terms of the other 7,463 images are unrecorded. Their presence in the first commit and a filename pattern alone cannot establish ownership or permission to redistribute them.
+A [file comparison](https://github.com/Pratikvatsh/WasteIQ/actions/runs/51523985011) matched **2,527 of 9,990** images to [TrashNet](https://github.com/garythung/trashnet) by filename, class and SHA-256. The source and reuse terms of the other 7,463 images are unrecorded. Their presence in the first commit and a filename pattern alone cannot establish ownership or permission to redistribute them.
 
 The [training notebook](notebooks/train_mobilenetv2.ipynb) used an 80/20 split with seed 42. The evaluator reconstructs it using the class order in `src/classifier.py`, case-insensitive filename sorting and `train_test_split` with the same seed. The original split was not saved as a file.
 
@@ -66,11 +66,34 @@ The [training notebook](notebooks/train_mobilenetv2.ipynb) used an 80/20 split w
 
 Only cardboard, glass, metal, paper and plastic share direct labels. Predictions of trash count as errors. Food organics, vegetation, textile trash and miscellaneous trash are excluded. The script removes exact matches to model inputs from all 9,990 repository images and repeated external inputs after preprocessing. Similar photos and differently cropped copies can still overlap. Unknown training provenance prevents a guarantee of independence.
 
-With the two published ZIP files and the app dependencies installed, run:
+The [recorded run](https://github.com/Pratikvatsh/WasteIQ/actions/runs/51523985011) got **1,528 of 3,092 images right (49.42%)**. Of 4,752 photos, 1,660 had no matching label. The exact-input check excluded zero additional images. The original validation score and this result come from different datasets with different class mixes. The model had particular trouble with cardboard in landfill photos, calling 211 of 461 examples paper.
+
+| Actual material | Predicted cardboard | Glass | Metal | Paper | Plastic | Trash | Total |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Cardboard | 111 | 11 | 16 | 211 | 39 | 73 | 461 |
+| Glass | 14 | 202 | 25 | 50 | 100 | 29 | 420 |
+| Metal | 54 | 69 | 431 | 45 | 135 | 56 | 790 |
+| Paper | 42 | 9 | 11 | 383 | 17 | 38 | 500 |
+| Plastic | 42 | 152 | 93 | 141 | 401 | 92 | 921 |
+
+<details>
+<summary>Reproduce the external evaluation</summary>
+
+The workflow logs the SHA-256 checksums of the three inputs. This run used:
+
+```text
+5bb0fd6d59ccfd4e33e293425892129fabd2622c53c35842c791d6e17be93081  waste_classifier.h5
+0bf472790f8b20e5c950d5b5012a9d38af0d3392efd65f8ce171334fc16b07c2  dataset-resized.zip
+1ede08b32358ee62065bcc1c8cb47a2ece04e8dff5b1fb53342bb8750895b2f3  realwaste.zip
+```
+
+With the two published ZIP files and the app dependencies installed, run the following command.
 
 ```bash
 python scripts/external_eval.py --trashnet dataset-resized.zip --realwaste realwaste.zip
 ```
+
+</details>
 
 ## Run it
 
