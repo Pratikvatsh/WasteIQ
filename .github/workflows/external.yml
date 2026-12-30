@@ -22,7 +22,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install CPU inference dependencies
-        run: python -m pip install tensorflow-cpu numpy opencv-python-headless pillow
+        run: python -m pip install tensorflow-cpu "numpy<2.6" opencv-python-headless pillow
       - name: Download the published datasets
         run: |
           curl -fLsS --retry 3 -o trashnet.zip https://raw.githubusercontent.com/garythung/trashnet/6fa2b878c6c1b4304b91109070ce0edf9279bb31/data/dataset-resized.zip
