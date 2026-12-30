@@ -56,7 +56,7 @@ The preprocessing lives in one function in `src/classifier.py`. The app, the com
 | Plastic | 2,079 |
 | Trash | 590 |
 
-A [file comparison](https://github.com/Pratikvatsh/WasteIQ/actions/runs/51523985011) matched **2,527 of 9,990** images to [TrashNet](https://github.com/garythung/trashnet) by filename, class and SHA-256. The source and reuse terms of the other 7,463 images are unrecorded. Their presence in the first commit and a filename pattern alone cannot establish ownership or permission to redistribute them.
+A [file comparison](https://github.com/Pratikvatsh/WasteIQ/actions/runs/52813344676) matched **2,527 of 9,990** images to [TrashNet](https://github.com/garythung/trashnet) by filename, class and SHA-256. The source and reuse terms of the other 7,463 images are unrecorded. Their presence in the first commit and a filename pattern alone cannot establish ownership or permission to redistribute them.
 
 The [training notebook](notebooks/train_mobilenetv2.ipynb) used an 80/20 split with seed 42. The evaluator reconstructs it using the class order in `src/classifier.py`, case-insensitive filename sorting and `train_test_split` with the same seed. The original split was not saved as a file.
 
@@ -66,7 +66,7 @@ The [training notebook](notebooks/train_mobilenetv2.ipynb) used an 80/20 split w
 
 Only cardboard, glass, metal, paper and plastic share direct labels. Predictions of trash count as errors. Food organics, vegetation, textile trash and miscellaneous trash are excluded. The script removes exact matches to model inputs from all 9,990 repository images and repeated external inputs after preprocessing. Similar photos and differently cropped copies can still overlap. Unknown training provenance prevents a guarantee of independence.
 
-The [recorded run](https://github.com/Pratikvatsh/WasteIQ/actions/runs/51523985011) got **1,528 of 3,092 images right (49.42%)**. Of 4,752 photos, 1,660 had no matching label. The exact-input check excluded zero additional images. The original validation score and this result come from different datasets with different class mixes. The model had particular trouble with cardboard in landfill photos, calling 211 of 461 examples paper.
+The [recorded run](https://github.com/Pratikvatsh/WasteIQ/actions/runs/52813344676) got **1,528 of 3,092 images right (49.42%)**. Of 4,752 photos, 1,660 had no matching label. The exact-input check excluded zero additional images. The original validation score and this result come from different datasets with different class mixes. The model had particular trouble with cardboard in landfill photos, calling 211 of 461 examples paper.
 
 | Actual material | Predicted cardboard | Glass | Metal | Paper | Plastic | Trash | Total |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
